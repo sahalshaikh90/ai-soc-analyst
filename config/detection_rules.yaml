@@ -1,0 +1,67 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# AI-Powered SOC Analyst Agent — Detection Rules Configuration
+#
+# Every threshold in the Threat Detection Agent is tunable HERE, without code
+# changes. The effective config is snapshotted into the audit log on each run
+# so results are reproducible (design proposal, Chapter 5.2).
+# ─────────────────────────────────────────────────────────────────────────────
+
+# False-positive suppression ------------------------------------------------
+suppression:
+  # CIDR ranges / single IPs that are pre-approved (corporate NAT, scanners).
+  allowlist_ips: []
+  # Usernames exempt from off-hours alerts (service accounts).
+  allowlist_usernames: []
+  # Do not re-alert for the same (rule, ip, username) tuple within N minutes.
+  realert_cooldown_minutes: 60
+  # When an allowlisted IP trips a rule, downgrade instead of suppressing.
+  allowlist_action: suppress          # suppress | downgrade
+
+# Rule 1: brute force from one source IP ------------------------------------
+brute_force:
+  enabled: true
+  failure_threshold: 10        # failures ...
+  window_minutes: 5            # ... within this sliding window
+  severity: high               # base severity when no success follows
+  severity_on_success: critical
+
+# Rule 2: repeated failures against one username (across sources) ------------
+repeated_failures:
+  enabled: true
+  failure_threshold: 15
+  window_minutes: 30
+  severity: medium
+
+# Rule 3: one IP touching many accounts (credential stuffing) ----------------
+credential_stuffing:
+  enabled: true
+  distinct_username_threshold: 10
+  window_minutes: 10
+  severity: high
+
+# Rule 4: off-hours successful login ----------------------------------------
+off_hours_login:
+  enabled: true
+  # Local business hours (24h clock). Logins outside these are "off-hours".
+  business_hours_start: 8      # 08:00
+  business_hours_end: 18       # 18:00
+  weekend_alert: true
+  severity: low
+
+# Rule 5: failures followed by success = possible account compromise ---------
+account_compromise:
+  enabled: true
+  # N+ failures for the same username immediately before a success.
+  pre_failure_threshold: 5
+  window_minutes: 30
+  severity: critical
+
+# Machine learning anomaly detection ----------------------------------------
+anomaly:
+  enabled: true
+  # Isolation Forest: flag per-IP / per-user profiles whose anomaly score is
+  # beyond this percentile of the fitted score distribution.
+  contamination: 0.05
+  # Only raise an ML alert when at least this many events back the profile.
+  min_events_for_profile: 5
+  severity: medium

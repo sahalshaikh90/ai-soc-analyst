@@ -1,0 +1,19 @@
+# runtime data (databases, uploads, generated reports)
+data/
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+# secrets — NEVER commit real keys
+.env
+# OS
+.DS_Store
+Thumbs.db
+.venv/
+__pycache__/
+.env
+*.db
